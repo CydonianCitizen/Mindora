@@ -1,6 +1,7 @@
 package com.cydoniancitizen.mindora.core.content
 
 import com.cydoniancitizen.mindora.core.content.model.GuidedMeditationStep
+import com.cydoniancitizen.mindora.core.content.model.LibraryMeditation
 import com.cydoniancitizen.mindora.testsupport.TestMindfulnessCatalogue
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -32,6 +33,7 @@ class MindfulnessContentLookupTest {
     fun `guided lookup remains compatible and rejects wrong type`() = runTest {
         val repository = object : MindfulnessContentRepository {
             override suspend fun getPaths() = paths
+            override suspend fun getMeditations() = emptyList<LibraryMeditation>()
         }
 
         val guided = repository.findGuidedMeditation("guided-step")

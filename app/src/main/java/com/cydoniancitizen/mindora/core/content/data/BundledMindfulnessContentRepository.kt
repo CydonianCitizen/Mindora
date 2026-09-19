@@ -1,7 +1,6 @@
 package com.cydoniancitizen.mindora.core.content.data
 
 import android.content.Context
-import com.cydoniancitizen.mindora.core.content.MeditationLibraryRepository
 import com.cydoniancitizen.mindora.core.content.MindfulnessContentRepository
 import com.cydoniancitizen.mindora.core.content.model.LibraryMeditation
 import com.cydoniancitizen.mindora.core.content.model.MindfulnessCatalogue
@@ -16,7 +15,7 @@ import kotlinx.coroutines.withContext
 @Singleton
 class BundledMindfulnessContentRepository @Inject constructor(
     @param:ApplicationContext private val context: Context,
-) : MindfulnessContentRepository, MeditationLibraryRepository {
+) : MindfulnessContentRepository {
     override suspend fun getPaths(): List<MindfulnessPath> = load().paths
 
     override suspend fun getMeditations(): List<LibraryMeditation> = load().meditations

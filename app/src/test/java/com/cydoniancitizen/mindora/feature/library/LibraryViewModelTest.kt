@@ -1,7 +1,8 @@
 package com.cydoniancitizen.mindora.feature.library
 
-import com.cydoniancitizen.mindora.core.content.MeditationLibraryRepository
+import com.cydoniancitizen.mindora.core.content.MindfulnessContentRepository
 import com.cydoniancitizen.mindora.core.content.model.LibraryMeditation
+import com.cydoniancitizen.mindora.core.content.model.MindfulnessPath
 import com.cydoniancitizen.mindora.feature.practice.MainDispatcherRule
 import com.cydoniancitizen.mindora.testsupport.TestMindfulnessCatalogue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -70,7 +71,8 @@ class LibraryViewModelTest {
 
     private class FakeLibraryRepository(
         private var failFirstRead: Boolean = false,
-    ) : MeditationLibraryRepository {
+    ) : MindfulnessContentRepository {
+        override suspend fun getPaths() = emptyList<MindfulnessPath>()
         override suspend fun getMeditations(): List<LibraryMeditation> {
             if (failFirstRead) {
                 failFirstRead = false

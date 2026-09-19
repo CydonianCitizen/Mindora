@@ -8,7 +8,6 @@
     <string name="history">Cronologia</string>
     <string name="settings">Impostazioni</string>
     <string name="settings_subtitle">Gestisci le preferenze della tua pratica.</string>
-    <string name="practice_empty_message">Non è ancora incluso nessun percorso di mindfulness.</string>
     <string name="practice_error_message">Non è stato possibile caricare i percorsi di mindfulness.</string>
     <string name="free_meditation">Meditazione libera</string>
     <string name="free_meditation_description">Medita con un semplice timer alla rovescia.</string>
@@ -57,7 +56,6 @@
     <string name="end_exercise">Termina</string>
     <string name="breathing_guide_accessibility">%1$s, %2$s, %3$s</string>
     <string name="navigate_back">Torna indietro</string>
-    <string name="select_duration">Scegli una durata</string>
     <string name="duration">Durata</string>
     <plurals name="duration_minutes">
         <item quantity="one">%1$d minuto</item>
@@ -86,16 +84,12 @@
     <string name="end_session_message">Il tempo attivo verrà salvato come sessione interrotta.</string>
     <string name="continue_session">Continua</string>
     <string name="end_session">Termina</string>
-    <string name="history_empty_message">Le sessioni di pratica compariranno qui.</string>
     <string name="history_error_message">Non è stato possibile caricare la cronologia delle sessioni.</string>
     <string name="session_type_guided_meditation">Meditazione guidata</string>
     <string name="session_type_free_meditation">Meditazione libera</string>
     <string name="session_type_breathing_exercise">Esercizio di respirazione</string>
     <string name="session_type_white_noise">White Noise</string>
-    <string name="session_status_completed">Completata</string>
     <string name="session_status_interrupted">Interrotta</string>
-    <string name="history_session_started_at">%1$s alle %2$s</string>
-    <string name="history_session_active_duration">%1$s di tempo attivo</string>
     <string name="retry">Riprova</string>
     <string name="guided_meditation">Meditazione guidata</string>
     <string name="loading_guided_meditation">Caricamento della meditazione guidata…</string>
@@ -139,7 +133,6 @@
     <string name="off">Disattivato</string>
     <string name="daily_reminder">Promemoria giornaliero</string>
     <string name="settings_reminders_section">Promemoria</string>
-    <string name="enable_daily_reminder">Attiva il promemoria giornaliero</string>
     <string name="enabled">Attivo</string>
     <string name="disabled">Disattivato</string>
     <string name="reminder_time">Orario del promemoria</string>

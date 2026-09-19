@@ -335,7 +335,6 @@ private fun SessionContent(
                 modifier = Modifier.testTag(BreathingTestTags.STATUS_TEXT),
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
             )
             Text(
                 text = cycleLabel,
@@ -344,7 +343,6 @@ private fun SessionContent(
                     .clearAndSetSemantics { testTag = BreathingTestTags.CYCLE_TEXT },
                 style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
             )
         },
         below = {
@@ -355,7 +353,6 @@ private fun SessionContent(
                     .clearAndSetSemantics { testTag = BreathingTestTags.PHASE_TEXT },
                 style = MaterialTheme.typography.headlineMedium,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
             )
             Text(
                 text = phaseCountdown,
@@ -364,7 +361,6 @@ private fun SessionContent(
                     .clearAndSetSemantics { testTag = BreathingTestTags.COUNTDOWN_TEXT },
                 style = MaterialTheme.typography.displayMedium.tabularNumerals(),
                 textAlign = TextAlign.Center,
-                maxLines = 1,
             )
             Text(
                 text = totalRemainingLabel,
@@ -373,7 +369,6 @@ private fun SessionContent(
                     .testTag(BreathingTestTags.TOTAL_REMAINING_TEXT),
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
             )
             Button(
                 onClick = onPrimaryAction,

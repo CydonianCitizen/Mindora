@@ -21,11 +21,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 interface GuidedMeditationPlayback {
-    val state: kotlinx.coroutines.flow.StateFlow<GuidedPlaybackState>
+    val state: StateFlow<GuidedPlaybackState>
 
     fun start(stepId: String)
 
@@ -47,11 +49,10 @@ class GuidedPlaybackConnection @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) : GuidedMeditationPlayback {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val _state = kotlinx.coroutines.flow.MutableStateFlow<GuidedPlaybackState>(
+    private val _state = MutableStateFlow<GuidedPlaybackState>(
         GuidedPlaybackState.Connecting,
     )
-    override val state: kotlinx.coroutines.flow.StateFlow<GuidedPlaybackState> =
-        _state
+    override val state: StateFlow<GuidedPlaybackState> = _state
 
     private var controller: MediaController? = null
     private var pendingLoad: PendingLoad? = null

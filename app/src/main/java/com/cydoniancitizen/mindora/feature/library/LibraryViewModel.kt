@@ -2,7 +2,7 @@ package com.cydoniancitizen.mindora.feature.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.cydoniancitizen.mindora.core.content.MeditationLibraryRepository
+import com.cydoniancitizen.mindora.core.content.MindfulnessContentRepository
 import com.cydoniancitizen.mindora.core.content.model.LibraryMeditation
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
-    private val libraryRepository: MeditationLibraryRepository,
+    private val libraryRepository: MindfulnessContentRepository,
 ) : ViewModel() {
     private var meditations: List<LibraryMeditation> = emptyList()
     private var selectedCategoryId: String? = null

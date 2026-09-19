@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -190,7 +193,14 @@ private fun SettingsBody(
 ) {
     LazyColumn(
         modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
-        contentPadding = PaddingValues(24.dp),
+        contentPadding = PaddingValues(
+            start = 24.dp,
+            end = 24.dp,
+            top = 24.dp,
+            bottom = 24.dp + WindowInsets.navigationBars
+                .asPaddingValues()
+                .calculateBottomPadding(),
+        ),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {

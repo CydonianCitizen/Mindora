@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -204,7 +207,9 @@ private fun HistoryGroupedSessionList(
             start = 24.dp,
             end = 24.dp,
             top = 8.dp,
-            bottom = 88.dp,
+            bottom = 88.dp + WindowInsets.navigationBars
+                .asPaddingValues()
+                .calculateBottomPadding(),
         ),
     ) {
         // Header and each session are items of their own. Composing a month as a single item meant

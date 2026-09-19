@@ -440,6 +440,9 @@ class BreathingExerciseViewModelTest {
     private class FakeContentRepository : MindfulnessContentRepository {
         override suspend fun getPaths(): List<MindfulnessPath> =
             TestMindfulnessCatalogue.paths
+
+        override suspend fun getMeditations() =
+            TestMindfulnessCatalogue.meditations
     }
 
     private companion object {

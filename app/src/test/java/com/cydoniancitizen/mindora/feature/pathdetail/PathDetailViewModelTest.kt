@@ -132,6 +132,8 @@ class PathDetailViewModelTest {
                 if (contentFails) error("catalogue")
                 return TestMindfulnessCatalogue.paths
             }
+
+            override suspend fun getMeditations() = TestMindfulnessCatalogue.meditations
         },
         sessionRepository = object : MindfulnessSessionRepository {
             override fun observeSessions(): Flow<List<MindfulnessSession>> = sessions

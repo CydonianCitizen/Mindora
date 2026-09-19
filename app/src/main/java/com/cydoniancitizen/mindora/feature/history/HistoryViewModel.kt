@@ -2,7 +2,6 @@ package com.cydoniancitizen.mindora.feature.history
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.cydoniancitizen.mindora.core.content.MeditationLibraryRepository
 import com.cydoniancitizen.mindora.core.content.MindfulnessContentRepository
 import com.cydoniancitizen.mindora.core.session.MindfulnessSessionRepository
 import com.cydoniancitizen.mindora.core.session.model.MindfulnessSession
@@ -22,7 +21,6 @@ import kotlinx.coroutines.flow.stateIn
 class HistoryViewModel @Inject constructor(
     private val sessionRepository: MindfulnessSessionRepository,
     private val contentRepository: MindfulnessContentRepository? = null,
-    private val libraryRepository: MeditationLibraryRepository? = null,
 ) : ViewModel() {
 
     private val selectedFilterState = MutableStateFlow(HistoryFilter.ALL)
@@ -38,7 +36,7 @@ class HistoryViewModel @Inject constructor(
             (contentRepository?.getPaths() ?: emptyList())
                 .flatMap { it.steps }
                 .associate { it.id to it.title } +
-                (libraryRepository?.getMeditations() ?: emptyList())
+                (contentRepository?.getMeditations() ?: emptyList())
                     .associate { it.id to it.title }
         } catch (_: Exception) {
             emptyMap()

@@ -2,6 +2,7 @@ package com.cydoniancitizen.mindora.feature.guidedmeditation
 
 import androidx.lifecycle.SavedStateHandle
 import com.cydoniancitizen.mindora.core.content.MindfulnessContentRepository
+import com.cydoniancitizen.mindora.core.content.model.LibraryMeditation
 import com.cydoniancitizen.mindora.core.content.model.BreathingExerciseStep
 import com.cydoniancitizen.mindora.core.content.model.FreeMeditationStep
 import com.cydoniancitizen.mindora.core.content.model.GuidedMeditationStep
@@ -187,6 +188,8 @@ class GuidedMeditationViewModelTest {
             if (failsToLoad) error("bad catalogue")
             return listOf(path)
         }
+
+        override suspend fun getMeditations() = emptyList<LibraryMeditation>()
     }
 
     @Test

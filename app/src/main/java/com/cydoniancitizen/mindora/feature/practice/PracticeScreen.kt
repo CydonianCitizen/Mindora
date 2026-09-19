@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -36,7 +39,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.window.core.layout.WindowWidthSizeClass
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -98,8 +102,9 @@ internal fun PracticeScreen(
     onWhiteNoiseClick: () -> Unit = {},
     onLibraryClick: () -> Unit = {},
 ) {
-    val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val isWideScreen = screenWidthDp >= 600
+    val isWideScreen = currentWindowAdaptiveInfo()
+        .windowSizeClass
+        .windowWidthSizeClass != WindowWidthSizeClass.COMPACT
     val breathingDurationSeconds = ProductionBreathingExerciseConfig.plannedDuration.seconds.toInt()
     val breathingDurationLabel = pluralStringResource(
         R.plurals.breathing_approximate_duration,
@@ -131,7 +136,9 @@ internal fun PracticeScreen(
                     start = 24.dp,
                     end = 24.dp,
                     top = 8.dp,
-                    bottom = 24.dp,
+                    bottom = 24.dp + WindowInsets.navigationBars
+                        .asPaddingValues()
+                        .calculateBottomPadding(),
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {

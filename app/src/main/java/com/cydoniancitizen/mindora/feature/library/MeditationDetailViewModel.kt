@@ -3,7 +3,7 @@ package com.cydoniancitizen.mindora.feature.library
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.cydoniancitizen.mindora.core.content.MeditationLibraryRepository
+import com.cydoniancitizen.mindora.core.content.MindfulnessContentRepository
 import com.cydoniancitizen.mindora.core.content.decodeContentRouteId
 import com.cydoniancitizen.mindora.core.content.findMeditation
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class MeditationDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    private val libraryRepository: MeditationLibraryRepository,
+    private val libraryRepository: MindfulnessContentRepository,
 ) : ViewModel() {
     private val meditationId = savedStateHandle.get<String>(MEDITATION_ID_ARGUMENT)
         ?.takeIf(String::isNotBlank)

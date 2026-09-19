@@ -1,13 +1,17 @@
 package com.cydoniancitizen.mindora.feature.breathing
 
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.DpRect
 import com.cydoniancitizen.mindora.ui.theme.MindoraTheme
 import java.time.Duration
@@ -59,6 +63,7 @@ class BreathingExerciseLayoutTest {
         initialState: BreathingExerciseUiState,
         onPause: () -> Unit = {},
         onRequestEnd: () -> Unit = {},
+        modifier: Modifier = Modifier,
     ): MutableState<BreathingExerciseUiState> {
         val state = mutableStateOf(initialState)
         composeRule.setContent {
@@ -75,6 +80,7 @@ class BreathingExerciseLayoutTest {
                     onRetrySave = {},
                     onDiscard = {},
                     onDone = {},
+                    modifier = modifier,
                 )
             }
         }
@@ -182,6 +188,20 @@ class BreathingExerciseLayoutTest {
         assertEquals(true, endCalled)
     }
 
+    @Test
+    fun compactLandscapeKeepsSessionActionsReachable() {
+        showBreathingExercise(
+            initialState = createRunningState(),
+            modifier = Modifier.requiredSize(width = 800.dp, height = 360.dp),
+        )
+
+        composeRule.onNodeWithTag(BreathingTestTags.PRIMARY_BUTTON)
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag(BreathingTestTags.END_BUTTON)
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
     @Test
     fun pausedStateDisplaysResumeButtonInSameBounds() {
         val state = showBreathingExercise(createRunningState())

@@ -43,8 +43,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -180,22 +182,6 @@ internal fun FreeMeditationScreen(
                 .fillMaxWidth()
                 .weight(1f),
         ) {
-            val ringBreathing = when (uiState) {
-                is FreeMeditationUiState.Setup -> false
-                is FreeMeditationUiState.Running -> true
-                is FreeMeditationUiState.Paused -> false
-                else -> null
-            }
-            if (ringBreathing != null) {
-                MeditationRing(
-                    breathing = ringBreathing,
-                    elapsedMillis = elapsedMillis,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = SessionStageMetrics.CircleTop)
-                        .size(SessionStageMetrics.MeditationRing),
-                )
-            }
 
             when (uiState) {
                 FreeMeditationUiState.LoadingContent -> LinkedStepLoading()
@@ -208,6 +194,8 @@ internal fun FreeMeditationScreen(
 
                 is FreeMeditationUiState.Running -> SessionContent(
                     remainingDuration = uiState.remainingDuration,
+                    breathing = true,
+                    elapsedMillis = elapsedMillis,
                     status = stringResource(R.string.running),
                     stepCue = uiState.steps.stepCue(
                         uiState.remainingDuration,
@@ -220,6 +208,8 @@ internal fun FreeMeditationScreen(
 
                 is FreeMeditationUiState.Paused -> SessionContent(
                     remainingDuration = uiState.remainingDuration,
+                    breathing = false,
+                    elapsedMillis = elapsedMillis,
                     status = stringResource(R.string.paused),
                     stepCue = uiState.steps.stepCue(
                         uiState.remainingDuration,
@@ -438,7 +428,11 @@ private fun SetupContent(
         // The countdown sits inside the ring, which is painted behind this slot: the duration being
         // chosen and the time left occupy the same place, so starting changes the number without
         // moving it.
-        circle = { RingSlot { MeditationDurationDisplay(duration = state.selectedDuration) } },
+        circle = {
+            RingSlot(breathing = false, elapsedMillis = { 0L }) {
+                MeditationDurationDisplay(duration = state.selectedDuration)
+            }
+        },
         above = {
             Text(
                 text = linkedContent?.title ?: stringResource(R.string.free_meditation),
@@ -505,11 +499,20 @@ private fun SetupContent(
 
 /** The stage's circle slot here: the ring is painted behind it, the number stands inside it. */
 @Composable
-private fun RingSlot(content: @Composable () -> Unit) {
+private fun RingSlot(
+    breathing: Boolean,
+    elapsedMillis: () -> Long,
+    content: @Composable () -> Unit,
+) {
     Box(
         modifier = Modifier.size(SessionStageMetrics.MeditationRing),
         contentAlignment = Alignment.Center,
     ) {
+        MeditationRing(
+            breathing = breathing,
+            elapsedMillis = elapsedMillis,
+            modifier = Modifier.matchParentSize(),
+        )
         content()
     }
 }
@@ -517,6 +520,8 @@ private fun RingSlot(content: @Composable () -> Unit) {
 @Composable
 private fun SessionContent(
     remainingDuration: Duration,
+    breathing: Boolean,
+    elapsedMillis: () -> Long,
     status: String,
     stepCue: String?,
     primaryActionLabel: String,
@@ -524,16 +529,27 @@ private fun SessionContent(
     onRequestEnd: () -> Unit,
 ) {
     val countdown = formatRemaining(remainingDuration)
+    // Spoken at coarse buckets, rounded up: the tick refreshes every second, TalkBack would
+    // announce a live region on every change, and rounding down would say "00:00" with up to nine
+    // seconds still on the clock. Zero stays zero so the finish is announced.
+    val spokenCountdown = formatRemaining(
+        Duration.ofSeconds(
+            remainingDuration.seconds.let { if (it <= 0) 0 else (it + 9) / 10 * 10 },
+        ),
+    )
     val countdownDescription = stringResource(
         R.string.countdown_accessibility,
-        countdown,
+        spokenCountdown,
     )
     SessionStage(
         circle = {
-            RingSlot {
+            RingSlot(breathing = breathing, elapsedMillis = elapsedMillis) {
                 Text(
                     text = countdown,
-                    modifier = Modifier.semantics { contentDescription = countdownDescription },
+                    modifier = Modifier.semantics {
+                        contentDescription = countdownDescription
+                        liveRegion = LiveRegionMode.Polite
+                    },
                     style = MaterialTheme.typography.displayLarge.tabularNumerals(),
                 )
             }

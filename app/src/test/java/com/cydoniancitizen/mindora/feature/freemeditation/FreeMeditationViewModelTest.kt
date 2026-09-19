@@ -1,7 +1,6 @@
 package com.cydoniancitizen.mindora.feature.freemeditation
 
 import androidx.lifecycle.SavedStateHandle
-import com.cydoniancitizen.mindora.core.content.MeditationLibraryRepository
 import com.cydoniancitizen.mindora.core.content.MindfulnessContentRepository
 import com.cydoniancitizen.mindora.core.content.model.LibraryMeditation
 import com.cydoniancitizen.mindora.core.content.model.MindfulnessPath
@@ -398,11 +397,9 @@ class FreeMeditationViewModelTest {
         time: FakeTimeSource = FakeTimeSource(),
         stepId: String? = null,
         contentRepository: MindfulnessContentRepository = FakeContentRepository(),
-        libraryRepository: MeditationLibraryRepository = FakeLibraryRepository(),
     ) = FreeMeditationViewModel(
         SavedStateHandle(stepId?.let { mapOf("stepId" to it) }.orEmpty()),
         contentRepository,
-        libraryRepository,
         repository,
         time,
     )
@@ -470,9 +467,7 @@ class FreeMeditationViewModelTest {
     private class FakeContentRepository : MindfulnessContentRepository {
         override suspend fun getPaths(): List<MindfulnessPath> =
             TestMindfulnessCatalogue.paths
-    }
 
-    private class FakeLibraryRepository : MeditationLibraryRepository {
         override suspend fun getMeditations(): List<LibraryMeditation> =
             TestMindfulnessCatalogue.meditations
     }

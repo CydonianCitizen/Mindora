@@ -1,6 +1,7 @@
 package com.cydoniancitizen.mindora.feature.practice
 
 import com.cydoniancitizen.mindora.core.content.MindfulnessContentRepository
+import com.cydoniancitizen.mindora.core.content.model.LibraryMeditation
 import com.cydoniancitizen.mindora.core.content.model.MindfulnessPath
 import com.cydoniancitizen.mindora.core.preferences.MindoraPreferencesRepository
 import com.cydoniancitizen.mindora.core.preferences.model.MindoraPreferences
@@ -203,6 +204,8 @@ class PracticeViewModelTest {
             loadCount += 1
             return load()
         }
+
+        override suspend fun getMeditations() = emptyList<LibraryMeditation>()
     }
 
     private class FakeSessionRepository(

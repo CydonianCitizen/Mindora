@@ -13,14 +13,10 @@ data class LocatedMindfulnessStep(
 fun List<MindfulnessPath>.findPath(pathId: String): MindfulnessPath? =
     firstOrNull { it.id == pathId }
 
-fun List<MindfulnessPath>.findStep(stepId: String): LocatedMindfulnessStep? {
-    forEach { path ->
-        path.steps.firstOrNull { it.id == stepId }?.let { step ->
-            return LocatedMindfulnessStep(path, step)
-        }
+fun List<MindfulnessPath>.findStep(stepId: String): LocatedMindfulnessStep? =
+    firstNotNullOfOrNull { path ->
+        path.steps.firstOrNull { it.id == stepId }?.let { LocatedMindfulnessStep(path, it) }
     }
-    return null
-}
 
 fun decodeContentRouteId(value: String): String? = try {
     URLDecoder.decode(

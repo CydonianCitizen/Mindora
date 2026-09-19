@@ -1,9 +1,13 @@
 package com.cydoniancitizen.mindora.ui.session
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -51,8 +55,6 @@ internal object SessionStageMetrics {
     /** The ring the free meditation breathes, with its countdown inside it. */
     val MeditationRing = 320.dp
 
-    /** Where the circle slot starts, for anything drawn behind the stage rather than inside it. */
-    val CircleTop = TopGap + HeaderHeight + AroundCircle
 }
 
 /**
@@ -70,8 +72,63 @@ internal fun SessionStage(
     above: @Composable ColumnScope.() -> Unit,
     below: @Composable ColumnScope.() -> Unit,
 ) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        if (maxWidth >= 600.dp && maxHeight < 560.dp) {
+            CompactSessionStage(circle = circle, above = above, below = below)
+        } else {
+            PortraitSessionStage(circle = circle, above = above, below = below)
+        }
+    }
+}
+
+/** Uses landscape width instead of forcing the portrait stack below the fold. */
+@Composable
+private fun CompactSessionStage(
+    circle: @Composable () -> Unit,
+    above: @Composable ColumnScope.() -> Unit,
+    below: @Composable ColumnScope.() -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(
+                start = SessionStageMetrics.HorizontalPadding,
+                end = SessionStageMetrics.HorizontalPadding,
+                top = SessionStageMetrics.TopGap,
+                bottom = SessionStageMetrics.BottomPadding,
+            ),
+        horizontalArrangement = Arrangement.spacedBy(SessionStageMetrics.HorizontalPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+            contentAlignment = Alignment.Center,
+        ) {
+            circle()
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .widthIn(max = SessionStageMetrics.ContentWidth)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            above()
+            Spacer(modifier = Modifier.height(SessionStageMetrics.AroundCircle))
+            below()
+        }
+    }
+}
+
+@Composable
+private fun PortraitSessionStage(
+    circle: @Composable () -> Unit,
+    above: @Composable ColumnScope.() -> Unit,
+    below: @Composable ColumnScope.() -> Unit,
+) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .padding(
                 start = SessionStageMetrics.HorizontalPadding,

@@ -3,7 +3,6 @@ package com.cydoniancitizen.mindora.feature.freemeditation
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.cydoniancitizen.mindora.core.content.MeditationLibraryRepository
 import com.cydoniancitizen.mindora.core.content.MindfulnessContentRepository
 import com.cydoniancitizen.mindora.core.content.decodeContentRouteId
 import com.cydoniancitizen.mindora.core.content.findMeditation
@@ -33,7 +32,6 @@ import kotlinx.coroutines.launch
 class FreeMeditationViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val contentRepository: MindfulnessContentRepository,
-    private val libraryRepository: MeditationLibraryRepository,
     private val repository: MindfulnessSessionRepository,
     private val timeSource: SessionTimeSource,
 ) : ViewModel() {
@@ -293,7 +291,7 @@ class FreeMeditationViewModel @Inject constructor(
      * meditation has no path around it, so the saved session records only the step id.
      */
     private suspend fun libraryMeditation(requestedId: String): FreeMeditationUiState? {
-        val meditations = libraryRepository.getMeditations()
+        val meditations = contentRepository.getMeditations()
         val meditation = meditations.findMeditation(requestedId)
             ?: decodeContentRouteId(requestedId)?.let(meditations::findMeditation)
             ?: return null
