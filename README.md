@@ -33,7 +33,7 @@ This privacy description covers Mindora application behavior. It does not govern
 
 ## Third-Party Assets & Attribution
 
-No third-party meditation recordings, background music, or external images are included in production builds. Two open-source typefaces and one ambient sound for White Noise are bundled, and are documented below together with the background of the library meditation texts.
+No third-party meditation recordings, background music, ambient sounds, or external images are included in production builds. Two open-source typefaces are bundled, and are documented below together with the White Noise sound generated for Mindora and the background of the library meditation texts.
 
 ### Bundled Fonts
 
@@ -48,9 +48,9 @@ The OFL requires that the license text travel with the fonts and that reserved f
 
 | File | Description | Author & source | License | Modifications |
 |---|---|---|---|---|
-| `app/src/main/assets/audio/white_noise.mp3` | "Soft Soothing Deep White Noise": MP3, 44.1 kHz, 256 kbps, 5 minutes; looped by the app for the length of a White Noise session | TheMediaGuy, via Pixabay, <https://pixabay.com/sound-effects/film-special-effects-soft-soothing-deep-white-noise-378857/> | Pixabay Content License, <https://pixabay.com/service/license-summary/>. No attribution required. | None. Byte-identical to the Pixabay download (SHA-256 `20adcf7d57614dee15146f1d8370f72c8ae12916b98375a73b56eb19e135d562`), renamed to `white_noise.mp3`. |
+| `app/src/main/assets/audio/white_noise.mp3` | Soft, low-pass filtered pink noise: MP3, 44.1 kHz stereo, 160 kbps, 2 minutes; looped by the app for the length of a White Noise session | Generated for Mindora with FFmpeg | Same license as this repository | Not applicable |
 
-The Pixabay Content License allows the sound to be used inside a larger work such as this app, but not to be distributed on a standalone basis. It is included only as part of Mindora: to reuse the sound on its own, download it from Pixabay under Pixabay's terms.
+The sound is synthesized from FFmpeg's `anoisesrc` noise generator and contains no third-party recording. Its end is crossfaded into its beginning so that it can loop.
 
 ### Library Content
 
@@ -63,7 +63,7 @@ The fifteen library meditations in `app/src/main/assets/content/mindfulness_cata
 - **Yoga nidra**: Ghai et al. (2026). Effects of Yoga Nidra on Stress, Anxiety, and Depression: A Systematic Review and Meta-Analysis. *Annals of the New York Academy of Sciences*. <https://doi.org/10.1111/nyas.70149>
 
 ### Asset Policy & Guidelines
-`mindora_logo.svg` at the repository root is first-party original artwork created for Mindora. Android launcher icon resources are generated from this source file.
+The Mindora logo was created for Mindora with OpenAI image generation. Android launcher icon resources are generated from it; the source file is not kept in this repository.
 
 Any future third-party creative media added to the repository must comply with the following:
 - Explicit license permitting redistribution within an open-source application.
@@ -78,8 +78,7 @@ Any future third-party creative media added to the repository must comply with t
 
 ## Branding
 
-- Source Logo: `mindora_logo.svg` (located at repository root)
-- Launcher Assets: Generated from `mindora_logo.svg` for Android standard and adaptive launcher icons.
+- Launcher Assets: Android standard and adaptive launcher icons, generated from the Mindora logo. The source file is not kept in this repository.
 
 ---
 

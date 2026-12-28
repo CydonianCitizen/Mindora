@@ -33,6 +33,12 @@ PROMPTS.md
 .ai/
 .copilot/
 .antigravity/
+.codex/
+.impeccable/
+skills-lock.json
+
+# Local logo source, not versioned
+/mindora_logo.svg
 
 # Temporary and scratch markdown files
 *.ai.md
