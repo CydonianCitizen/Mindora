@@ -155,6 +155,35 @@ class PlaybackSessionRuntimeTest {
         assertEquals(1, repository.attempts.size)
     }
 
+    @Test
+    fun `remaining duration counts down while playing and holds while paused`() {
+        val time = FakeTimeSource(elapsedMillis = 1_000)
+        val runtime = guidedRuntime(FakeRepository(), time)
+        assertEquals(Duration.ofMinutes(5), runtime.remainingDuration())
+
+        runtime.setPlaying(true)
+        time.elapsedMillis = 61_000
+        assertEquals(Duration.ofMinutes(4), runtime.remainingDuration())
+
+        runtime.setPlaying(false)
+        time.elapsedMillis = 3_600_000
+        assertEquals(Duration.ofMinutes(4), runtime.remainingDuration())
+
+        runtime.setPlaying(true)
+        time.elapsedMillis = 3_660_000
+        assertEquals(Duration.ofMinutes(3), runtime.remainingDuration())
+    }
+
+    @Test
+    fun `remaining duration is never negative`() {
+        val time = FakeTimeSource()
+        val runtime = guidedRuntime(FakeRepository(), time)
+        runtime.setPlaying(true)
+        time.elapsedMillis = Duration.ofMinutes(6).toMillis()
+
+        assertEquals(Duration.ZERO, runtime.remainingDuration())
+    }
+
     private fun guidedRuntime(
         repository: FakeRepository,
         time: FakeTimeSource,

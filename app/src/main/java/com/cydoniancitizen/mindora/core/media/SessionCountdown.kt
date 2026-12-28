@@ -11,8 +11,9 @@ import kotlinx.coroutines.launch
  * happens first.
  *
  * A White Noise session loops forever, so the media player never reports an end; this is what stops
- * it. The logic is deliberately tiny and scope-injected so it runs under `runTest` virtual time in
- * the JVM suite rather than needing a device.
+ * it. It has no pause of its own: the playback service cancels it when the sound stops and starts it
+ * again with the time left. The logic is deliberately tiny and scope-injected so it runs under
+ * `runTest` virtual time in the JVM suite rather than needing a device.
  */
 internal class SessionCountdown(
     private val onExpired: () -> Unit,

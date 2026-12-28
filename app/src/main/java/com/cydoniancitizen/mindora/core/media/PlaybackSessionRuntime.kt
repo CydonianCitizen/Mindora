@@ -53,6 +53,10 @@ internal class PlaybackSessionRuntime(
 
     fun activeDuration(): Duration = activeTime.duration()
 
+    /** How much listening is left before the planned duration is reached; never negative. */
+    fun remainingDuration(): Duration =
+        identity.plannedDuration.minus(activeDuration()).coerceAtLeast(Duration.ZERO)
+
     suspend fun finalize(
         status: MindfulnessSessionStatus,
     ): PlaybackSaveResult {

@@ -3,6 +3,7 @@ package com.cydoniancitizen.mindora.core.media
 import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -32,8 +33,9 @@ interface GuidedMeditationPlayback {
     fun start(stepId: String)
 
     /**
-     * Starts a looping White Noise session for [soundId], finalizing itself after [duration]. Goes
-     * through the same service, session and command channel as [start]; only the LOAD payload differs.
+     * Starts a looping White Noise session for [soundId], finalizing itself after [duration] of
+     * listening: time spent paused does not count. Goes through the same service, session and
+     * command channel as [start]; only the LOAD payload differs.
      */
     fun startWhiteNoise(soundId: String, duration: Duration)
     fun play()
@@ -217,13 +219,21 @@ class GuidedPlaybackConnection @Inject constructor(
             stepId == null -> GuidedPlaybackState.Idle
             else -> when (phase) {
                 PlaybackPhase.PREPARING ->
-                    GuidedPlaybackState.Preparing(stepId, position, duration)
+                    GuidedPlaybackState.Preparing(stepId, position, duration, extras.remaining())
 
                 PlaybackPhase.PLAYING ->
-                    GuidedPlaybackState.Playing(stepId, position, duration)
+                    // The service publishes on changes only, so the time since then is taken off
+                    // here, on every progress tick.
+                    GuidedPlaybackState.Playing(
+                        stepId,
+                        position,
+                        duration,
+                        extras.remaining()?.minus(extras.sinceRemainingWasRead())
+                            ?.coerceAtLeast(Duration.ZERO),
+                    )
 
                 PlaybackPhase.PAUSED ->
-                    GuidedPlaybackState.Paused(stepId, position, duration)
+                    GuidedPlaybackState.Paused(stepId, position, duration, extras.remaining())
 
                 PlaybackPhase.SAVING ->
                     GuidedPlaybackState.Saving(stepId, activeDuration)
@@ -259,6 +269,17 @@ class GuidedPlaybackConnection @Inject constructor(
         }
     }
 
+    private fun Bundle.remaining(): Duration? =
+        if (containsKey(GuidedPlaybackProtocol.REMAINING_MILLIS)) {
+            Duration.ofMillis(getLong(GuidedPlaybackProtocol.REMAINING_MILLIS))
+        } else {
+            null
+        }
+
+    private fun Bundle.sinceRemainingWasRead(): Duration = Duration.ofMillis(
+        SystemClock.elapsedRealtime() - getLong(GuidedPlaybackProtocol.REMAINING_READ_AT_MILLIS),
+    )
+
     private fun Bundle.sessionStatus(): MindfulnessSessionStatus =
         if (getString(GuidedPlaybackProtocol.SESSION_STATUS) ==
             MindfulnessSessionStatus.COMPLETED.name
@@ -286,6 +307,10 @@ internal object GuidedPlaybackProtocol {
     const val ACTIVE_DURATION_MILLIS = "active_duration_millis"
     const val SESSION_STATUS = "session_status"
     const val INTERRUPTED_SAVED = "interrupted_saved"
+
+    // White Noise only: the listening time left, and the elapsed-realtime instant it was read at.
+    const val REMAINING_MILLIS = "remaining_millis"
+    const val REMAINING_READ_AT_MILLIS = "remaining_read_at_millis"
 
     // LOAD payload: which kind of content, and (White Noise only) how long before it finalizes.
     const val CONTENT_KIND = "content_kind"

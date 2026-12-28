@@ -1,6 +1,5 @@
 package com.cydoniancitizen.mindora.feature.whitenoise
 
-import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,8 +16,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,16 +26,18 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cydoniancitizen.mindora.R
+import com.cydoniancitizen.mindora.core.format.formatElapsed
 import com.cydoniancitizen.mindora.core.format.formatRemaining
+import com.cydoniancitizen.mindora.core.media.PlaybackFailureResult
 import com.cydoniancitizen.mindora.core.session.model.MindfulnessSessionStatus
 import com.cydoniancitizen.mindora.feature.freemeditation.DurationChip
 import com.cydoniancitizen.mindora.ui.MindoraTopAppBar
 import com.cydoniancitizen.mindora.ui.session.SessionFinished
+import com.cydoniancitizen.mindora.ui.session.SessionPlaybackFailed
 import com.cydoniancitizen.mindora.ui.session.SessionSaveFailed
 import com.cydoniancitizen.mindora.ui.session.SessionSaving
 import com.cydoniancitizen.mindora.ui.session.SessionStateColumn
 import java.time.Duration
-import kotlinx.coroutines.delay
 
 @Composable
 fun WhiteNoiseScreen(
@@ -46,11 +45,22 @@ fun WhiteNoiseScreen(
     viewModel: WhiteNoiseViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val onDone = {
+        viewModel.done()
+        onNavigateBack()
+    }
     val onBack = {
         when (uiState) {
             is WhiteNoiseUiState.Running -> viewModel.stop()
-            is WhiteNoiseUiState.Setup, is WhiteNoiseUiState.Finished -> onNavigateBack()
-            else -> Unit
+            is WhiteNoiseUiState.Setup -> onNavigateBack()
+            // Leaving the result is the same as Done: otherwise the service keeps the finished
+            // session, and opening White Noise again lands on it instead of on a new one.
+            is WhiteNoiseUiState.Finished,
+            is WhiteNoiseUiState.PlaybackFailed,
+            -> onDone()
+            WhiteNoiseUiState.Saving,
+            WhiteNoiseUiState.SaveFailed,
+            -> Unit
         }
     }
     BackHandler(onBack = onBack)
@@ -59,13 +69,12 @@ fun WhiteNoiseScreen(
         onBack = onBack,
         onSelectDuration = viewModel::selectDuration,
         onStart = viewModel::start,
+        onPause = viewModel::pause,
+        onResume = viewModel::resume,
         onStop = viewModel::stop,
         onRetrySave = viewModel::retrySave,
         onDiscard = viewModel::discard,
-        onDone = {
-            viewModel.done()
-            onNavigateBack()
-        },
+        onDone = onDone,
     )
 }
 
@@ -75,6 +84,8 @@ internal fun WhiteNoiseScreen(
     onBack: () -> Unit,
     onSelectDuration: (Duration) -> Unit,
     onStart: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
     onStop: () -> Unit,
     onRetrySave: () -> Unit,
     onDiscard: () -> Unit,
@@ -91,7 +102,7 @@ internal fun WhiteNoiseScreen(
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             when (uiState) {
                 is WhiteNoiseUiState.Setup -> SetupContent(uiState, onSelectDuration, onStart)
-                is WhiteNoiseUiState.Running -> RunningContent(uiState, onStop)
+                is WhiteNoiseUiState.Running -> RunningContent(uiState, onPause, onResume, onStop)
                 WhiteNoiseUiState.Saving -> SessionSaving()
                 is WhiteNoiseUiState.Finished -> SessionFinished(
                     title = stringResource(
@@ -101,10 +112,16 @@ internal fun WhiteNoiseScreen(
                             R.string.session_interrupted_result
                         },
                     ),
-                    activeDuration = formatRemaining(uiState.activeDuration),
+                    activeDuration = formatElapsed(uiState.activeDuration),
                     onDone = onDone,
                 )
                 WhiteNoiseUiState.SaveFailed -> SessionSaveFailed(onRetrySave, onDiscard)
+                is WhiteNoiseUiState.PlaybackFailed -> SessionPlaybackFailed(
+                    savedDuration = formatElapsed(uiState.activeDuration)
+                        .takeIf { uiState.result == PlaybackFailureResult.INTERRUPTED_SAVED },
+                    onRetry = onStart,
+                    onDone = onDone,
+                )
             }
         }
     }
@@ -156,36 +173,38 @@ private fun SetupContent(
 @Composable
 private fun RunningContent(
     state: WhiteNoiseUiState.Running,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
     onStop: () -> Unit,
 ) {
-    // View-only countdown from a local clock; the service owns the timer that actually ends the
-    // session, so a drifting or backgrounded screen cannot cut it short or run it long.
-    val startedAt = remember(state.total) { SystemClock.elapsedRealtime() }
-    val remaining by produceState(initialValue = state.total, state.total) {
-        while (true) {
-            val elapsed = SystemClock.elapsedRealtime() - startedAt
-            value = state.total.minusMillis(elapsed).coerceAtLeast(Duration.ZERO)
-            delay(1_000L)
-        }
-    }
     SessionStateColumn {
         Text(
-            text = if (state.preparing) {
-                stringResource(R.string.preparing_audio)
-            } else {
-                stringResource(R.string.running)
-            },
+            text = stringResource(
+                when {
+                    state.preparing -> R.string.preparing_audio
+                    state.paused -> R.string.paused
+                    else -> R.string.running
+                },
+            ),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = formatRemaining(remaining),
+            text = formatRemaining(state.remaining),
             modifier = Modifier.padding(top = 12.dp),
             style = MaterialTheme.typography.displayMedium,
         )
+        // Disabled rather than hidden while preparing, so the buttons do not move under a finger.
+        Button(
+            onClick = if (state.paused) onResume else onPause,
+            modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
+            enabled = !state.preparing,
+        ) {
+            Text(stringResource(if (state.paused) R.string.resume else R.string.pause))
+        }
         OutlinedButton(
             onClick = onStop,
-            modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         ) {
             Text(stringResource(R.string.white_noise_stop))
         }

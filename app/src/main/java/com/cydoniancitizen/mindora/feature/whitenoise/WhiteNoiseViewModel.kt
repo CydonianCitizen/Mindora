@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cydoniancitizen.mindora.core.media.GuidedMeditationPlayback
 import com.cydoniancitizen.mindora.core.media.GuidedPlaybackState
+import com.cydoniancitizen.mindora.core.media.PlaybackFailureResult
 import com.cydoniancitizen.mindora.core.media.WhiteNoiseCatalog
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Duration
@@ -43,10 +44,20 @@ class WhiteNoiseViewModel @Inject constructor(
     }
 
     fun start() {
-        if (uiState.value is WhiteNoiseUiState.Setup) {
+        val state = uiState.value
+        // With some listening saved, the service keeps the result until it is acknowledged and
+        // turns down a new session, so there is nothing to retry: Done is the way on.
+        if (state is WhiteNoiseUiState.Setup ||
+            state is WhiteNoiseUiState.PlaybackFailed &&
+            state.result == PlaybackFailureResult.NOTHING_SAVED
+        ) {
             playback.startWhiteNoise(sound.id, selectedDuration.value)
         }
     }
+
+    fun pause() = playback.pause()
+
+    fun resume() = playback.play()
 
     fun stop() = playback.end()
 
@@ -71,18 +82,24 @@ class WhiteNoiseViewModel @Inject constructor(
         }
         return when (playbackState) {
             GuidedPlaybackState.Connecting,
-            GuidedPlaybackState.Disconnected,
             GuidedPlaybackState.Idle,
             -> WhiteNoiseUiState.Setup(selectedDuration = duration)
 
+            GuidedPlaybackState.Disconnected -> WhiteNoiseUiState.PlaybackFailed(
+                result = PlaybackFailureResult.NOTHING_SAVED,
+                activeDuration = Duration.ZERO,
+            )
+
+            // The service has no time left to report until the sound is loaded; until then the
+            // countdown reads what was asked for.
             is GuidedPlaybackState.Preparing ->
-                WhiteNoiseUiState.Running(duration, preparing = true)
+                WhiteNoiseUiState.Running(playbackState.remaining ?: duration, preparing = true)
 
             is GuidedPlaybackState.Playing ->
-                WhiteNoiseUiState.Running(duration)
+                WhiteNoiseUiState.Running(playbackState.remaining ?: duration)
 
             is GuidedPlaybackState.Paused ->
-                WhiteNoiseUiState.Running(duration)
+                WhiteNoiseUiState.Running(playbackState.remaining ?: duration, paused = true)
 
             is GuidedPlaybackState.Saving ->
                 WhiteNoiseUiState.Saving
@@ -93,7 +110,15 @@ class WhiteNoiseViewModel @Inject constructor(
             is GuidedPlaybackState.SaveFailed ->
                 WhiteNoiseUiState.SaveFailed
 
-            is GuidedPlaybackState.PlaybackFailed -> WhiteNoiseUiState.Setup(selectedDuration = duration)
+            // Every White Noise failure names its sound; one that names nothing is not ours.
+            is GuidedPlaybackState.PlaybackFailed -> if (owner == null) {
+                WhiteNoiseUiState.Setup(selectedDuration = duration)
+            } else {
+                WhiteNoiseUiState.PlaybackFailed(
+                    playbackState.result,
+                    playbackState.activeDuration,
+                )
+            }
         }
     }
 }

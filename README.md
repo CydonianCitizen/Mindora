@@ -23,7 +23,7 @@ Mindora is designed to operate strictly offline and respects user privacy by def
 
 ### Permissions
 - **Notifications**: Notification permission is requested only after the user explicitly enables local reminders. Android system alarm and notification managers handle local reminder delivery, and the reminder is rescheduled after a restart, an app update or a time or time-zone change.
-- **Foreground Services & Audio**: Foreground service and media playback permissions support continuous background audio playback for guided sessions and White Noise. Notification permission is not required for playback.
+- **Foreground Services & Audio**: Foreground service and media playback permissions support continuous background audio playback for guided sessions and White Noise. The wake lock permission lets the player keep the processor awake while audio is playing with the screen off; it is let go as soon as playback is paused or ends. Notification permission is not required for playback.
 - **Vibration**: Used only for the optional haptic feedback during breathing exercises and free meditation. Its intensity can be lowered or turned off in Settings.
 
 ### Scope & Policy URL

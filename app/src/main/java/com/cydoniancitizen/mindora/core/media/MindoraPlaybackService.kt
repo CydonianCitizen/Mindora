@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -52,12 +53,7 @@ class MindoraPlaybackService : MediaSessionService() {
     private lateinit var mediaSession: MediaSession
     private var runtime: PlaybackSessionRuntime? = null
     private var loadJob: Job? = null
-    private val whiteNoiseCountdown = SessionCountdown {
-        finalizeSession(
-            status = MindfulnessSessionStatus.COMPLETED,
-            cause = FinalizationCause.NORMAL,
-        )
-    }
+    private val whiteNoiseCountdown = SessionCountdown(::onWhiteNoiseCountdownExpired)
     private var phase = PlaybackPhase.IDLE
     private var finalizationCause = FinalizationCause.NORMAL
     private var terminalSession: MindfulnessSession? = null
@@ -67,6 +63,7 @@ class MindoraPlaybackService : MediaSessionService() {
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             runtime?.setPlaying(isPlaying)
+            if (isPlaying) resumeWhiteNoiseCountdown() else whiteNoiseCountdown.cancel()
             publishPlayerPhase()
         }
 
@@ -157,15 +154,14 @@ class MindoraPlaybackService : MediaSessionService() {
         }
     }
 
+    @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
-        val audioAttributes = AudioAttributes.Builder()
-            .setUsage(C.USAGE_MEDIA)
-            .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
-            .build()
         player = ExoPlayer.Builder(this)
-            .setAudioAttributes(audioAttributes, true)
             .setHandleAudioBecomingNoisy(true)
+            // The White Noise timer and the decoder both need the CPU after the screen goes off.
+            // The player lets go of it by itself as soon as it is paused, ends or fails.
+            .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
             .also { it.addListener(playerListener) }
 
@@ -226,10 +222,16 @@ class MindoraPlaybackService : MediaSessionService() {
                 // Set explicitly for every load: a White Noise session leaves the player on
                 // REPEAT_MODE_ONE, and the next guided meditation must not inherit it.
                 player.repeatMode = prepared.repeatMode
+                player.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(C.USAGE_MEDIA)
+                        .setContentType(prepared.audioContentType)
+                        .build(),
+                    /* handleAudioFocus = */ true,
+                )
                 player.setMediaItem(prepared.mediaItem)
                 player.prepare()
                 player.play()
-                prepared.loopDuration?.let { whiteNoiseCountdown.start(serviceScope, it) }
                 publishPlayerPhase()
             } catch (error: CancellationException) {
                 throw error
@@ -252,25 +254,24 @@ class MindoraPlaybackService : MediaSessionService() {
             assetPath = meditation.step.audioAsset,
             mediaItem = meditation.toMediaItem(),
             repeatMode = Player.REPEAT_MODE_OFF,
-            loopDuration = null,
+            audioContentType = C.AUDIO_CONTENT_TYPE_SPEECH,
         )
     }
 
     private fun prepareWhiteNoise(soundId: String, durationMillis: Long): PreparedContent? {
         if (durationMillis <= 0L) return null
         val sound = WhiteNoiseCatalog.find(soundId) ?: return null
-        val plannedDuration = Duration.ofMillis(durationMillis)
         return PreparedContent(
             identity = PlaybackSessionIdentity(
                 type = MindfulnessSessionType.WHITE_NOISE,
                 sourcePathId = null,
                 sourceStepId = sound.id,
-                plannedDuration = plannedDuration,
+                plannedDuration = Duration.ofMillis(durationMillis),
             ),
             assetPath = sound.audioAsset,
             mediaItem = sound.toMediaItem(),
             repeatMode = Player.REPEAT_MODE_ONE,
-            loopDuration = plannedDuration,
+            audioContentType = C.AUDIO_CONTENT_TYPE_MUSIC,
         )
     }
 
@@ -323,15 +324,41 @@ class MindoraPlaybackService : MediaSessionService() {
         val assetPath: String,
         val mediaItem: MediaItem,
         val repeatMode: Int,
-        /** Non-null only for a looping sound: how long before the session finalizes itself. */
-        val loopDuration: Duration?,
+        /**
+         * What a notification sound does to it: speech is paused, so that no word is missed, while
+         * anything else carries on at a lower volume.
+         */
+        @param:C.AudioContentType val audioContentType: Int,
     )
+
+    /**
+     * White Noise loops for ever, so its planned duration is what ends it. Only listening counts:
+     * the countdown is dropped whenever the sound stops, and picks up here from what was left.
+     */
+    private fun resumeWhiteNoiseCountdown() {
+        val activeRuntime = whiteNoiseRuntime()?.takeUnless { it.isFinalized } ?: return
+        whiteNoiseCountdown.start(serviceScope, activeRuntime.remainingDuration())
+    }
+
+    private fun onWhiteNoiseCountdownExpired() {
+        // The delay and the listening clock are different clocks, so the delay can come back a
+        // moment early; the listening clock is the one that is saved, so it has the last word.
+        if (whiteNoiseRuntime()?.remainingDuration() != Duration.ZERO) {
+            resumeWhiteNoiseCountdown()
+            return
+        }
+        finalizeSession(
+            status = MindfulnessSessionStatus.COMPLETED,
+            cause = FinalizationCause.NORMAL,
+        )
+    }
+
+    private fun whiteNoiseRuntime(): PlaybackSessionRuntime? =
+        runtime?.takeIf { it.identity.type == MindfulnessSessionType.WHITE_NOISE }
 
     private fun requestEarlyEnd(): Boolean {
         val activeRuntime = runtime ?: return false
         if (phase !in ACTIVE_PHASES || activeRuntime.isFinalized) return false
-        player.pause()
-        activeRuntime.setPlaying(false)
         finalizeSession(
             status = MindfulnessSessionStatus.INTERRUPTED,
             cause = FinalizationCause.NORMAL,
@@ -362,6 +389,9 @@ class MindoraPlaybackService : MediaSessionService() {
         whiteNoiseCountdown.cancel()
         finalizationCause = cause
         phase = PlaybackPhase.SAVING
+        // A looping sound carries on until told otherwise. After the phase change, so that the
+        // pause is not published as one the user could resume from.
+        player.pause()
         publishState()
         serviceScope.launch {
             handleSaveResult(activeRuntime.finalize(status))
@@ -420,6 +450,9 @@ class MindoraPlaybackService : MediaSessionService() {
             }
             PlaybackSaveResult.Ignored -> return
         }
+        // The session is over, so nothing is left to play: an item left behind would keep the
+        // media notification up, and its play button would restart a sound no timer ends.
+        player.clearMediaItems()
         publishState()
     }
 
@@ -477,6 +510,13 @@ class MindoraPlaybackService : MediaSessionService() {
             putString(GuidedPlaybackProtocol.SESSION_STATUS, it.name)
         }
         putBoolean(GuidedPlaybackProtocol.INTERRUPTED_SAVED, interruptedSessionSaved)
+        whiteNoiseRuntime()?.let {
+            putLong(GuidedPlaybackProtocol.REMAINING_MILLIS, it.remainingDuration().toMillis())
+            putLong(
+                GuidedPlaybackProtocol.REMAINING_READ_AT_MILLIS,
+                timeSource.elapsedRealtimeMillis(),
+            )
+        }
     }
 
     private enum class FinalizationCause {

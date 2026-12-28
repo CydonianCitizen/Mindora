@@ -60,7 +60,7 @@ class WhiteNoiseViewModelTest {
     }
 
     @Test
-    fun `playing the sound shows the running state with the chosen total`() = runTest {
+    fun `a session without a reported time left counts down from the chosen duration`() = runTest {
         val playback = FakePlayback()
         val viewModel = WhiteNoiseViewModel(playback)
         advanceUntilIdle()
@@ -75,8 +75,40 @@ class WhiteNoiseViewModelTest {
         advanceUntilIdle()
 
         val running = viewModel.uiState.value as WhiteNoiseUiState.Running
-        assertEquals(Duration.ofMinutes(5), running.total)
-        assertTrue(!running.preparing)
+        assertEquals(WhiteNoiseUiState.Running(Duration.ofMinutes(5)), running)
+    }
+
+    @Test
+    fun `a session already under way shows the time the service has left`() = runTest {
+        // A reopened app: a new view model, which knows nothing of the duration picked before.
+        val playback = FakePlayback()
+        val viewModel = WhiteNoiseViewModel(playback)
+        val left = Duration.ofSeconds(1_234)
+
+        listOf(
+            GuidedPlaybackState.Preparing("white-noise", Duration.ZERO, null, left) to
+                WhiteNoiseUiState.Running(left, preparing = true),
+            GuidedPlaybackState.Playing("white-noise", Duration.ZERO, null, left) to
+                WhiteNoiseUiState.Running(left),
+            GuidedPlaybackState.Paused("white-noise", Duration.ZERO, null, left) to
+                WhiteNoiseUiState.Running(left, paused = true),
+        ).forEach { (state, expected) ->
+            playback.mutableState.value = state
+            advanceUntilIdle()
+            assertEquals(expected, viewModel.uiState.value)
+        }
+    }
+
+    @Test
+    fun `pause and resume are forwarded to the player`() = runTest {
+        val playback = FakePlayback()
+        val viewModel = WhiteNoiseViewModel(playback)
+
+        viewModel.pause()
+        assertEquals(1 to 0, playback.pauseCount to playback.playCount)
+
+        viewModel.resume()
+        assertEquals(1 to 1, playback.pauseCount to playback.playCount)
     }
 
     @Test
@@ -95,6 +127,47 @@ class WhiteNoiseViewModelTest {
         val finished = viewModel.uiState.value as WhiteNoiseUiState.Finished
         assertEquals(MindfulnessSessionStatus.COMPLETED, finished.status)
         assertEquals(Duration.ofMinutes(10), finished.activeDuration)
+    }
+
+    @Test
+    fun `a failure with nothing saved is shown and can be retried for the same duration`() = runTest {
+        val playback = FakePlayback()
+        val viewModel = WhiteNoiseViewModel(playback)
+        advanceUntilIdle()
+        viewModel.selectDuration(Duration.ofMinutes(20))
+        viewModel.start()
+        playback.mutableState.value = GuidedPlaybackState.PlaybackFailed(
+            "white-noise", PlaybackFailureResult.NOTHING_SAVED, Duration.ZERO,
+        )
+        advanceUntilIdle()
+        assertEquals(
+            WhiteNoiseUiState.PlaybackFailed(PlaybackFailureResult.NOTHING_SAVED, Duration.ZERO),
+            viewModel.uiState.value,
+        )
+
+        viewModel.start()
+
+        assertEquals(List(2) { "white-noise" to Duration.ofMinutes(20) }, playback.started)
+    }
+
+    @Test
+    fun `a failure with listening saved reports it and starts nothing`() = runTest {
+        val playback = FakePlayback()
+        val viewModel = WhiteNoiseViewModel(playback)
+        val listened = Duration.ofMinutes(3)
+        playback.mutableState.value = GuidedPlaybackState.PlaybackFailed(
+            "white-noise", PlaybackFailureResult.INTERRUPTED_SAVED, listened,
+        )
+        advanceUntilIdle()
+        assertEquals(
+            WhiteNoiseUiState.PlaybackFailed(PlaybackFailureResult.INTERRUPTED_SAVED, listened),
+            viewModel.uiState.value,
+        )
+
+        // The service would turn it down until the result is acknowledged.
+        viewModel.start()
+
+        assertTrue(playback.started.isEmpty())
     }
 
     @Test
@@ -145,7 +218,8 @@ class WhiteNoiseViewModelTest {
             GuidedPlaybackState.Saving("white-noise", Duration.ZERO) to WhiteNoiseUiState.Saving::class,
             GuidedPlaybackState.Finished("white-noise", MindfulnessSessionStatus.COMPLETED, Duration.ZERO) to WhiteNoiseUiState.Finished::class,
             GuidedPlaybackState.SaveFailed("white-noise", Duration.ZERO) to WhiteNoiseUiState.SaveFailed::class,
-            GuidedPlaybackState.PlaybackFailed("white-noise", PlaybackFailureResult.NOTHING_SAVED, Duration.ZERO) to WhiteNoiseUiState.Setup::class,
+            GuidedPlaybackState.PlaybackFailed("white-noise", PlaybackFailureResult.NOTHING_SAVED, Duration.ZERO) to WhiteNoiseUiState.PlaybackFailed::class,
+            GuidedPlaybackState.Disconnected to WhiteNoiseUiState.PlaybackFailed::class,
         ).forEach { (state, expected) ->
             playback.mutableState.value = state
             advanceUntilIdle()
@@ -157,6 +231,8 @@ class WhiteNoiseViewModelTest {
         val mutableState = MutableStateFlow<GuidedPlaybackState>(GuidedPlaybackState.Idle)
         override val state: StateFlow<GuidedPlaybackState> = mutableState
         val started = mutableListOf<Pair<String, Duration>>()
+        var playCount = 0
+        var pauseCount = 0
         var endCount = 0
         var retryCount = 0
         var discardCount = 0
@@ -166,8 +242,8 @@ class WhiteNoiseViewModelTest {
         override fun startWhiteNoise(soundId: String, duration: Duration) {
             started += soundId to duration
         }
-        override fun play() = Unit
-        override fun pause() = Unit
+        override fun play() { playCount++ }
+        override fun pause() { pauseCount++ }
         override fun end() { endCount++ }
         override fun retrySave() { retryCount++ }
         override fun discard() { discardCount++ }

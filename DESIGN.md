@@ -46,7 +46,7 @@ Fraunces is the expressive voice for display and prominent headings. Its optical
 
 # Layout
 
-Use an 8px rhythm with 4px for fine alignment. Standard gutters are 24px. Cap general content at 840px and focused practice content at 480px. Compact windows use bottom navigation; widths from 600px use a navigation rail. Short, wide sessions use two columns: visual focus left, scrollable guidance and controls right. Primary actions must remain visible or reachable.
+Use an 8px rhythm with 4px for fine alignment. Standard gutters are 24px. Cap general content at 840px and focused practice content at 480px. Compact windows use bottom navigation; widths from 600px use a navigation rail. Short, wide sessions use two columns: visual focus left, guidance and controls right. Session actions stay pinned at the bottom, clear of the navigation bar, while the rest scrolls; on a short screen the heading band tightens first, then the breathing disc or ring shrinks, before anything has to scroll. Primary actions must remain visible or reachable.
 
 # Elevation & Depth
 

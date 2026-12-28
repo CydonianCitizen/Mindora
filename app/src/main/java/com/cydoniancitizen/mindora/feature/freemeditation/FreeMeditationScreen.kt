@@ -13,9 +13,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
@@ -24,7 +22,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +38,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -67,6 +65,7 @@ import com.cydoniancitizen.mindora.ui.endlessMotionAllowed
 import com.cydoniancitizen.mindora.ui.session.EndSessionDialog
 import com.cydoniancitizen.mindora.ui.session.LinkedStepLoading
 import com.cydoniancitizen.mindora.ui.session.LinkedStepUnavailable
+import com.cydoniancitizen.mindora.ui.session.RunningSessionActions
 import com.cydoniancitizen.mindora.ui.session.SessionHaptics
 import com.cydoniancitizen.mindora.ui.session.SessionHapticsViewModel
 import com.cydoniancitizen.mindora.ui.session.SessionSaveFailed
@@ -170,7 +169,13 @@ internal fun FreeMeditationScreen(
             meditationHapticWaveform(elapsed, state.plannedDuration.toMillis() - elapsed, hapticIntensity)
         }
     }
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            // The cues are read and the ring and the haptics only run on a lit screen, and nobody
+            // touches it while meditating: left alone it would go dark mid-practice.
+            .then(if (running != null) Modifier.keepScreenOn() else Modifier),
+    ) {
         MindoraTopAppBar(
             title = stringResource(R.string.app_name),
             onBack = onBack,
@@ -344,9 +349,6 @@ private const val RING_REST = 1f
 private const val RING_SWELL = 1.32f
 private const val RING_ALPHA = 0.5f
 
-/** Two lines of body text: most cues fit, and the rest grow downwards from a steady baseline. */
-private val STEP_CUE_MIN_HEIGHT = 56.dp
-
 @Composable
 internal fun MeditationDurationDisplay(
     duration: Duration,
@@ -425,6 +427,8 @@ private fun SetupContent(
     )
 
     SessionStage(
+        circleSize = SessionStageMetrics.MeditationRing,
+        roomBelow = SessionStageMetrics.MeditationRoomBelow,
         // The countdown sits inside the ring, which is painted behind this slot: the duration being
         // chosen and the time left occupy the same place, so starting changes the number without
         // moving it.
@@ -441,23 +445,23 @@ private fun SetupContent(
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+        },
+        below = {
             if (linkedContent != null) {
+                // Its duration is set, so the room the choice of one takes goes to what it is
+                // about, which would not fit in the heading band under a two-line title.
                 Text(
                     text = linkedContent.description,
-                    modifier = Modifier.padding(top = 8.dp),
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            }
-        },
-        below = {
-            Text(
-                text = stringResource(R.string.duration),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (linkedContent == null) {
+            } else {
+                Text(
+                    text = stringResource(R.string.duration),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -474,11 +478,12 @@ private fun SetupContent(
                     }
                 }
             }
+        },
+        actions = {
             Button(
                 onClick = onStart,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 24.dp)
                     .height(56.dp)
                     .semantics { contentDescription = startAccessibilityText },
                 shape = CircleShape,
@@ -505,7 +510,7 @@ private fun RingSlot(
     content: @Composable () -> Unit,
 ) {
     Box(
-        modifier = Modifier.size(SessionStageMetrics.MeditationRing),
+        modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
         MeditationRing(
@@ -542,6 +547,8 @@ private fun SessionContent(
         spokenCountdown,
     )
     SessionStage(
+        circleSize = SessionStageMetrics.MeditationRing,
+        roomBelow = SessionStageMetrics.MeditationRoomBelow,
         circle = {
             RingSlot(breathing = breathing, elapsedMillis = elapsedMillis) {
                 Text(
@@ -563,14 +570,10 @@ private fun SessionContent(
         below = {
             if (stepCue != null) {
                 // One instruction at a time, faded rather than swapped, so the change is noticed
-                // without pulling attention. The slot keeps its height so the buttons below never
-                // move as a shorter or longer cue takes over.
+                // without pulling attention.
                 Crossfade(
                     targetState = stepCue,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = STEP_CUE_MIN_HEIGHT)
-                        .padding(bottom = 24.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     label = "step cue",
                 ) { cue ->
                     Text(
@@ -581,20 +584,14 @@ private fun SessionContent(
                     )
                 }
             }
-            Button(
-                onClick = onPrimaryAction,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(primaryActionLabel)
-            }
-            OutlinedButton(
-                onClick = onRequestEnd,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp),
-            ) {
-                Text(stringResource(R.string.end))
-            }
+        },
+        actions = { sideBySide ->
+            RunningSessionActions(
+                sideBySide = sideBySide,
+                primaryLabel = primaryActionLabel,
+                onPrimary = onPrimaryAction,
+                onEnd = onRequestEnd,
+            )
         },
     )
 }

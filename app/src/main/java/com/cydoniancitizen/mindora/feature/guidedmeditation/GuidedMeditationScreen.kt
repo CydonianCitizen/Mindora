@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -40,6 +41,7 @@ import com.cydoniancitizen.mindora.ui.session.EndSessionDialog
 import com.cydoniancitizen.mindora.ui.session.SessionAction
 import com.cydoniancitizen.mindora.ui.session.SessionFinished
 import com.cydoniancitizen.mindora.ui.session.SessionMessage
+import com.cydoniancitizen.mindora.ui.session.SessionPlaybackFailed
 import com.cydoniancitizen.mindora.ui.session.SessionProgress
 import com.cydoniancitizen.mindora.ui.session.SessionSaveFailed
 import com.cydoniancitizen.mindora.ui.session.SessionStateColumn
@@ -102,7 +104,8 @@ internal fun GuidedMeditationScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding),
         ) {
             GuidedMeditationContent(
                 uiState = uiState,
@@ -198,8 +201,9 @@ private fun GuidedMeditationContent(
             onRetrySave = onRetrySave,
             onDiscard = onDiscard,
         )
-        is GuidedMeditationUiState.PlaybackFailed -> PlaybackFailedContent(
-            state = uiState,
+        is GuidedMeditationUiState.PlaybackFailed -> SessionPlaybackFailed(
+            savedDuration = formatElapsed(uiState.activeDuration)
+                .takeIf { uiState.result == PlaybackFailureResult.INTERRUPTED_SAVED },
             onRetry = onStart,
             onDone = onDone,
         )
@@ -323,29 +327,4 @@ private fun PlaybackContent(
             Text(stringResource(R.string.end))
         }
     }
-}
-
-@Composable
-private fun PlaybackFailedContent(
-    state: GuidedMeditationUiState.PlaybackFailed,
-    onRetry: () -> Unit,
-    onDone: () -> Unit,
-) {
-    val message = if (state.result == PlaybackFailureResult.INTERRUPTED_SAVED) {
-        stringResource(
-            R.string.guided_playback_failed_saved,
-            formatElapsed(state.activeDuration),
-        )
-    } else {
-        stringResource(R.string.guided_playback_failed)
-    }
-    SessionMessage(
-        title = message,
-        primaryAction = if (state.result == PlaybackFailureResult.NOTHING_SAVED) {
-            SessionAction(stringResource(R.string.retry_playback), onRetry)
-        } else {
-            null
-        },
-        secondaryAction = SessionAction(stringResource(R.string.done), onDone),
-    )
 }

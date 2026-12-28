@@ -3,7 +3,6 @@ package com.cydoniancitizen.mindora
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollTo
 import com.cydoniancitizen.mindora.feature.breathing.BreathingExerciseConfig
 import com.cydoniancitizen.mindora.feature.breathing.BreathingExerciseScreen
 import com.cydoniancitizen.mindora.feature.breathing.BreathingExerciseUiState
@@ -44,9 +43,10 @@ class LinkedPracticeRuntimeScreenTest {
         composeRule.onNodeWithText("Linked free").assertIsDisplayed()
         composeRule.onNodeWithText("Linked free description.").assertIsDisplayed()
         composeRule.onNodeWithText("02:00").assertIsDisplayed()
-        composeRule.onNodeWithText("Duration").assertIsDisplayed()
+        // Nothing to choose, so no label for a choice either.
+        composeRule.onNodeWithText("Duration").assertDoesNotExist()
         composeRule.onNodeWithText("5 minutes").assertDoesNotExist()
-        composeRule.onNodeWithText("Start session").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Start session").assertIsDisplayed()
     }
 
     @Test

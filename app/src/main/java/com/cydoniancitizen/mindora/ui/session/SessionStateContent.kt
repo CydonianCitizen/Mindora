@@ -3,9 +3,14 @@ package com.cydoniancitizen.mindora.ui.session
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -28,7 +33,7 @@ import com.cydoniancitizen.mindora.R
 
 /**
  * The container the full-screen states of the three session screens share: scrollable so nothing
- * is lost at large font scales, centred, inset by 24 dp.
+ * is lost at large font scales, centred, inset by 24 dp and clear of the navigation bar.
  */
 @Composable
 internal fun SessionStateColumn(
@@ -39,6 +44,9 @@ internal fun SessionStateColumn(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+            )
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -174,5 +182,30 @@ internal fun SessionSaveFailed(onRetrySave: () -> Unit, onDiscard: () -> Unit) {
         supportingText = stringResource(R.string.session_discard_explanation),
         primaryAction = SessionAction(stringResource(R.string.retry), onRetrySave),
         secondaryAction = SessionAction(stringResource(R.string.discard), onDiscard),
+    )
+}
+
+/**
+ * The audio could not start, or broke off. Playing again is offered only while nothing has been
+ * saved; with a [savedDuration] the session is over, and the way on is out.
+ */
+@Composable
+internal fun SessionPlaybackFailed(
+    savedDuration: String?,
+    onRetry: () -> Unit,
+    onDone: () -> Unit,
+) {
+    SessionMessage(
+        title = if (savedDuration == null) {
+            stringResource(R.string.guided_playback_failed)
+        } else {
+            stringResource(R.string.guided_playback_failed_saved, savedDuration)
+        },
+        primaryAction = if (savedDuration == null) {
+            SessionAction(stringResource(R.string.retry_playback), onRetry)
+        } else {
+            null
+        },
+        secondaryAction = SessionAction(stringResource(R.string.done), onDone),
     )
 }

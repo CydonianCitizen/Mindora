@@ -12,22 +12,28 @@ sealed interface GuidedPlaybackState {
         val stepId: String?
     }
 
+    // In the three states below, `remaining` is how much listening a White Noise session has left.
+    // The sound loops, so its position does not tell; a guided meditation has none.
+
     data class Preparing(
         override val stepId: String,
         val position: Duration,
         val mediaDuration: Duration?,
+        val remaining: Duration? = null,
     ) : ForContent
 
     data class Playing(
         override val stepId: String,
         val position: Duration,
         val mediaDuration: Duration?,
+        val remaining: Duration? = null,
     ) : ForContent
 
     data class Paused(
         override val stepId: String,
         val position: Duration,
         val mediaDuration: Duration?,
+        val remaining: Duration? = null,
     ) : ForContent
 
     data class Saving(

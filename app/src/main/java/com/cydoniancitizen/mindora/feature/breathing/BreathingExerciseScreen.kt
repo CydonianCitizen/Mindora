@@ -8,15 +8,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -52,6 +49,7 @@ import com.cydoniancitizen.mindora.ui.endlessMotionAllowed
 import com.cydoniancitizen.mindora.ui.session.EndSessionDialog
 import com.cydoniancitizen.mindora.ui.session.LinkedStepLoading
 import com.cydoniancitizen.mindora.ui.session.LinkedStepUnavailable
+import com.cydoniancitizen.mindora.ui.session.RunningSessionActions
 import com.cydoniancitizen.mindora.ui.session.SessionHaptics
 import com.cydoniancitizen.mindora.ui.session.SessionHapticsViewModel
 import com.cydoniancitizen.mindora.ui.session.SessionSaveFailed
@@ -152,7 +150,12 @@ internal fun BreathingExerciseScreen(
             )
         }
     }
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            // The exercise is followed on screen, and nobody touches it while breathing along.
+            .then(if (running != null) Modifier.keepScreenOn() else Modifier),
+    ) {
         MindoraTopAppBar(
             title = stringResource(R.string.breathing_exercise),
             onBack = onBack,
@@ -241,6 +244,8 @@ private fun SetupContent(
 ) {
     val linkedContent = state.linkedContent
     SessionStage(
+        circleSize = SessionStageMetrics.BreathingCircle,
+        roomBelow = SessionStageMetrics.BreathingRoomBelow,
         circle = { RestingBreathingCircle() },
         above = {
             Text(
@@ -276,7 +281,8 @@ private fun SetupContent(
                 modifier = Modifier.padding(top = 8.dp),
                 style = MaterialTheme.typography.bodyLarge,
             )
-            Spacer(modifier = Modifier.height(32.dp))
+        },
+        actions = {
             Button(
                 onClick = onStart,
                 modifier = Modifier.fillMaxWidth(),
@@ -320,6 +326,8 @@ private fun SessionContent(
     )
 
     SessionStage(
+        circleSize = SessionStageMetrics.BreathingCircle,
+        roomBelow = SessionStageMetrics.BreathingRoomBelow,
         // The circle carries the whole phase summary, so the three lines it stands between are
         // read once, as one sentence, rather than three times as they each tick.
         circle = {
@@ -370,24 +378,14 @@ private fun SessionContent(
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
             )
-            Button(
-                onClick = onPrimaryAction,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 28.dp)
-                    .testTag(BreathingTestTags.PRIMARY_BUTTON),
-            ) {
-                Text(primaryActionLabel)
-            }
-            OutlinedButton(
-                onClick = onRequestEnd,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp)
-                    .testTag(BreathingTestTags.END_BUTTON),
-            ) {
-                Text(stringResource(R.string.end))
-            }
+        },
+        actions = { sideBySide ->
+            RunningSessionActions(
+                sideBySide = sideBySide,
+                primaryLabel = primaryActionLabel,
+                onPrimary = onPrimaryAction,
+                onEnd = onRequestEnd,
+            )
         },
     )
 }
@@ -400,8 +398,6 @@ internal object BreathingTestTags {
     const val PHASE_TEXT = "breathing_phase_text"
     const val COUNTDOWN_TEXT = "breathing_countdown_text"
     const val TOTAL_REMAINING_TEXT = "breathing_total_remaining_text"
-    const val PRIMARY_BUTTON = "breathing_primary_button"
-    const val END_BUTTON = "breathing_end_button"
 }
 
 internal val VisualScaleSemanticsKey = SemanticsPropertyKey<Float>("VisualScale")
@@ -449,7 +445,7 @@ private fun BreathingGuide(
 
     Box(
         modifier = modifier
-            .size(SessionStageMetrics.BreathingCircle)
+            .fillMaxSize()
             .testTag(BreathingTestTags.CONTAINER),
         contentAlignment = Alignment.Center,
     ) {
@@ -490,7 +486,7 @@ private fun RestingBreathingCircle(modifier: Modifier = Modifier) {
     // and so does this.
     val scale = circleScale(if (systemAnimationsEnabled()) 0f else HELD_OPENNESS)
     Box(
-        modifier = modifier.size(SessionStageMetrics.BreathingCircle),
+        modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
         Box(

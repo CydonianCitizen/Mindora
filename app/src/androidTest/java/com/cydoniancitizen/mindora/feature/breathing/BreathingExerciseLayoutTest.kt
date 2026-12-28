@@ -10,9 +10,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.DpRect
+import com.cydoniancitizen.mindora.ui.session.SessionActionTestTags
 import com.cydoniancitizen.mindora.ui.theme.MindoraTheme
 import java.time.Duration
 import java.time.Instant
@@ -109,8 +109,8 @@ class BreathingExerciseLayoutTest {
         val containerBoundsMin = boundsOf(BreathingTestTags.CONTAINER)
         val phaseTextBoundsMin = boundsOf(BreathingTestTags.PHASE_TEXT)
         val countdownBoundsMin = boundsOf(BreathingTestTags.COUNTDOWN_TEXT)
-        val primaryButtonBoundsMin = boundsOf(BreathingTestTags.PRIMARY_BUTTON)
-        val endButtonBoundsMin = boundsOf(BreathingTestTags.END_BUTTON)
+        val primaryButtonBoundsMin = boundsOf(SessionActionTestTags.PRIMARY)
+        val endButtonBoundsMin = boundsOf(SessionActionTestTags.END)
         val scaleMin = circleVisualScale()
 
         // Advance progress to 1f (max scale)
@@ -120,8 +120,8 @@ class BreathingExerciseLayoutTest {
         val containerBoundsMax = boundsOf(BreathingTestTags.CONTAINER)
         val phaseTextBoundsMax = boundsOf(BreathingTestTags.PHASE_TEXT)
         val countdownBoundsMax = boundsOf(BreathingTestTags.COUNTDOWN_TEXT)
-        val primaryButtonBoundsMax = boundsOf(BreathingTestTags.PRIMARY_BUTTON)
-        val endButtonBoundsMax = boundsOf(BreathingTestTags.END_BUTTON)
+        val primaryButtonBoundsMax = boundsOf(SessionActionTestTags.PRIMARY)
+        val endButtonBoundsMax = boundsOf(SessionActionTestTags.END)
         val scaleMax = circleVisualScale()
 
         // Verify bounds are identical
@@ -181,10 +181,10 @@ class BreathingExerciseLayoutTest {
             onRequestEnd = { endCalled = true },
         )
 
-        composeRule.onNodeWithTag(BreathingTestTags.PRIMARY_BUTTON).performClick()
+        composeRule.onNodeWithTag(SessionActionTestTags.PRIMARY).performClick()
         assertEquals(true, pauseCalled)
 
-        composeRule.onNodeWithTag(BreathingTestTags.END_BUTTON).performClick()
+        composeRule.onNodeWithTag(SessionActionTestTags.END).performClick()
         assertEquals(true, endCalled)
     }
 
@@ -195,21 +195,18 @@ class BreathingExerciseLayoutTest {
             modifier = Modifier.requiredSize(width = 800.dp, height = 360.dp),
         )
 
-        composeRule.onNodeWithTag(BreathingTestTags.PRIMARY_BUTTON)
-            .performScrollTo()
-            .assertIsDisplayed()
-        composeRule.onNodeWithTag(BreathingTestTags.END_BUTTON)
-            .performScrollTo()
-            .assertIsDisplayed()
+        composeRule.onNodeWithTag(SessionActionTestTags.PRIMARY).assertIsDisplayed()
+        composeRule.onNodeWithTag(SessionActionTestTags.END).assertIsDisplayed()
     }
+
     @Test
     fun pausedStateDisplaysResumeButtonInSameBounds() {
         val state = showBreathingExercise(createRunningState())
-        val runningButtonBounds = boundsOf(BreathingTestTags.PRIMARY_BUTTON)
+        val runningButtonBounds = boundsOf(SessionActionTestTags.PRIMARY)
 
         state.value = createPausedState()
         composeRule.waitForIdle()
-        val pausedButtonBounds = boundsOf(BreathingTestTags.PRIMARY_BUTTON)
+        val pausedButtonBounds = boundsOf(SessionActionTestTags.PRIMARY)
 
         assertEquals("Primary action button bounds remain stable between running and paused states", runningButtonBounds, pausedButtonBounds)
         composeRule.onNodeWithText("Resume").assertIsDisplayed()

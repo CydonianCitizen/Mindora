@@ -1,5 +1,6 @@
 package com.cydoniancitizen.mindora.feature.whitenoise
 
+import com.cydoniancitizen.mindora.core.media.PlaybackFailureResult
 import com.cydoniancitizen.mindora.core.session.model.MindfulnessSessionStatus
 import java.time.Duration
 
@@ -16,12 +17,14 @@ sealed interface WhiteNoiseUiState {
     ) : WhiteNoiseUiState
 
     /**
-     * The sound is looping. [total] is the chosen length; the countdown itself is drawn by the
-     * screen from a local clock, while the service owns the real timer that ends the session.
+     * A session is under way: the sound is looping, or [paused], or still [preparing]. [remaining]
+     * comes from the timer in the playback service, the one that ends the session, so a recreated
+     * screen or a reopened app shows the same countdown it left.
      */
     data class Running(
-        val total: Duration,
+        val remaining: Duration,
         val preparing: Boolean = false,
+        val paused: Boolean = false,
     ) : WhiteNoiseUiState
 
     data object Saving : WhiteNoiseUiState
@@ -32,4 +35,10 @@ sealed interface WhiteNoiseUiState {
     ) : WhiteNoiseUiState
 
     data object SaveFailed : WhiteNoiseUiState
+
+    /** The sound could not start, or broke off; [result] tells whether any listening was saved. */
+    data class PlaybackFailed(
+        val result: PlaybackFailureResult,
+        val activeDuration: Duration,
+    ) : WhiteNoiseUiState
 }
